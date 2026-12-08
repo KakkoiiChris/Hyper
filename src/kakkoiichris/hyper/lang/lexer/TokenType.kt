@@ -59,8 +59,6 @@ enum class Primitive : TokenType {
     F32,
     F64,
     CHAR,
-    STR,
-    ANY
 }
 
 enum class Symbol(val value: String) : TokenType {

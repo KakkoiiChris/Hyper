@@ -22,7 +22,7 @@ interface DataType {
     object Inferred : DataType
 
     enum class Primitive : DataType {
-        VOID,
+        NONE,
         BOOL,
         U8,
         U16,
