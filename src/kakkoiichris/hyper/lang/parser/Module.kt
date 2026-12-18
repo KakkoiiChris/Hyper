@@ -21,8 +21,8 @@ import kakkoiichris.hyper.lang.lexer.Context
  * @author Christian Bryce Alexander
  */
 class Module(
-    context: Context,
+    val context: Context,
     val name: String,
     val declarations: List<Stmt.Declare>,
-    val functions: List<Stmt.Fun>
+    val functions: List<Stmt.Function>
 )

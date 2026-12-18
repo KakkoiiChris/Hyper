@@ -75,12 +75,12 @@ sealed class Stmt(val context: Context) {
             visitor.visitForStmt(this)
     }
 
-    class Def(context: Context, val `for`: Boolean, val trait: Expr.Name, val target: Expr.Name, val funs: MutableList<Fun>) : Stmt(context) {
+    class Def(context: Context, val `for`: Boolean, val trait: Expr.Name, val target: Expr.Name, val functions: MutableList<Function>) : Stmt(context) {
         override fun <X> accept(visitor: Visitor<X>) =
             visitor.visitDefStmt(this)
     }
 
-    class Fun(context: Context, val name: Expr.Name, val self: Boolean, val args: List<Arg>, val type: Expr.Type, val body: Stmt) : Stmt(context) {
+    class Function(context: Context, val name: Expr.Name, val self: Boolean, val args: List<Arg>, val type: Expr.Type, val body: Stmt) : Stmt(context) {
         override fun <X> accept(visitor: Visitor<X>) =
             visitor.visitFunStmt(this)
     }
@@ -147,7 +147,7 @@ sealed class Stmt(val context: Context) {
 
         fun visitDefStmt(stmt: Def): X
 
-        fun visitFunStmt(stmt: Fun): X
+        fun visitFunStmt(stmt: Function): X
 
         fun visitStructStmt(stmt: Struct): X
 

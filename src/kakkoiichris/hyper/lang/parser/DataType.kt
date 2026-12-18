@@ -11,6 +11,9 @@
  */
 package kakkoiichris.hyper.lang.parser
 
+import kakkoiichris.hyper.lang.util.Source
+import kakkoiichris.hyper.lang.util.hyperError
+
 /**
  * Hyper > DataType.kt
  * Copyright (C) 2018, KakkoiiChris
@@ -19,10 +22,12 @@ package kakkoiichris.hyper.lang.parser
  * @author Christian Bryce Alexander
  */
 interface DataType {
-    object Inferred : DataType
+    fun getString(source: Source) = ""
+
+    data object Inferred : DataType
 
     enum class Primitive : DataType {
-        NONE,
+        VOID,
         BOOL,
         U8,
         U16,
@@ -46,4 +51,22 @@ interface DataType {
     data class Fun(val paramTypes: List<DataType>, val returnType: DataType) : DataType
 
     data class Vararg(val subType: DataType) : DataType
+
+    companion object{
+        private val aliases = mutableMapOf<String, DataType>()
+
+        fun hasAlias(name: Expr.Name) =
+            name.value in aliases
+
+        fun getAlias(name: Expr.Name, source: Source) =
+            aliases[name.value] ?: hyperError("No type alias called '${name.value}'", source, name.context)
+
+        fun addAlias(name: Expr.Name, type: Expr.Type, source: Source) {
+            if (name.value in aliases) {
+                hyperError("Redefined type alias '${name.value}' @ ${name.context}!", source, name.context)
+            }
+
+            aliases[name.value] = type.value
+        }
+    }
 }

@@ -189,7 +189,7 @@ sealed class Expr(val context: Context) {
             visitor.visitListForExpr(this)
     }
 
-    class Lambda(context: Context, val `fun`: Stmt.Fun) : Expr(context) {
+    class Lambda(context: Context, val function: Stmt.Function) : Expr(context) {
         override fun <X> accept(visitor: Visitor<X>) =
             visitor.visitLambdaExpr(this)
     }

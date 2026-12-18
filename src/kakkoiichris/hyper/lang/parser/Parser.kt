@@ -14,8 +14,11 @@ package kakkoiichris.hyper.lang.parser
 import kakkoiichris.hyper.lang.lexer.*
 import kakkoiichris.hyper.lang.lexer.Keyword.*
 import kakkoiichris.hyper.lang.lexer.Symbol.*
+import kakkoiichris.hyper.lang.util.Directory
+import kakkoiichris.hyper.lang.util.Source
 import kakkoiichris.hyper.lang.util.hyperError
-import java.util.Stack
+import kakkoiichris.hyper.linker.Linker
+import java.util.*
 
 /**
  * Hyper > Parser.kt
@@ -91,6 +94,9 @@ class Parser(lexer: Lexer) {
     private fun here() =
         token.context
 
+    private fun source() =
+        here().source
+
     private fun program(): Program {
         val mods = mutableListOf<Module>()
 
@@ -116,13 +122,89 @@ class Parser(lexer: Lexer) {
             mustSkip(Symbol.SEMICOLON)
         }
 
-        val stmts = mutableListOf<Stmt>()
+        val location = here()
 
-        while (!skip(END_OF_FILE)) {
-            stmts += stmt()
+        val declarations = mutableListOf<Stmt.Declare>()
+        val functions = mutableListOf<Stmt.Function>()
+
+        while (lexers.isNotEmpty()) {
+            while (!match(END_OF_FILE)) {
+                when {
+                    match(USE)         -> {
+                        use()
+                    }
+
+                    match(ALIAS)       -> {
+                        typeAlias()
+                    }
+
+                    matchAny(LET, VAR) -> {
+                        declarations += declareStmt()
+                    }
+
+                    match(FUN)         -> {
+                        functions += funStmt()
+                    }
+
+                    else               -> hyperError(
+                        "Only imports and declarations allowed at the file level",
+                        source(),
+                        here()
+                    )
+                }
+            }
+
+            lexers.pop()
+
+            step()
         }
 
-        return Module(Context.none(), name, emptyList(), emptyList())
+        return Module(location, name, declarations, functions)
+    }
+
+    private fun use() {
+        mustSkip(USE)
+
+        val name = nameExpr()
+
+        mustSkip(SEMICOLON)
+
+        useModule(name)
+    }
+
+    private fun useModule(name: Expr.Name) {
+        val file = if (Linker.hasFile(name.value))
+            Linker.getFile(name.value)
+        else
+            Directory.getFile(name.value)
+
+        if (!file.exists()) {
+            hyperError("Cannot import file '${name.value}'", source(), name.context)
+        }
+
+        val source = Source.of(file)
+
+        val lexer = Lexer(source)
+
+        lexers.push(lexer)
+    }
+
+    private fun useModule(name: String) {
+        useModule(Expr.Name(Context.none(), name))
+    }
+
+    private fun typeAlias() {
+        mustSkip(ALIAS)
+
+        val name = nameExpr()
+
+        mustSkip(EQUAL_SIGN)
+
+        val type = typeExpr()
+
+        mustSkip(SEMICOLON)
+
+        DataType.addAlias(name, type, source())
     }
 
     private fun stmt(): Stmt =
@@ -291,18 +373,18 @@ class Parser(lexer: Lexer) {
             target = nameExpr()
         }
 
-        val funs = mutableListOf<Stmt.Fun>()
+        val functions = mutableListOf<Stmt.Function>()
 
         mustSkip(LEFT_BRACE)
 
         while (!skip(RIGHT_BRACE)) {
-            funs += funStmt()
+            functions += funStmt()
         }
 
-        return Stmt.Def(context, `for`, trait, target, funs)
+        return Stmt.Def(context, `for`, trait, target, functions)
     }
 
-    private fun funStmt(): Stmt.Fun {
+    private fun funStmt(): Stmt.Function {
         val context = here()
 
         mustSkip(FUN)
@@ -362,7 +444,7 @@ class Parser(lexer: Lexer) {
             else       -> hyperError("Function body is missing: use a ';', '->', or '{...}'", here())
         }
 
-        return Stmt.Fun(context, name, self, args, type, body)
+        return Stmt.Function(context, name, self, args, type, body)
     }
 
     private fun structStmt(): Stmt.Struct {
@@ -908,7 +990,7 @@ class Parser(lexer: Lexer) {
     private fun typeExpr(): Expr.Type {
         val loc = here()
 
-        var type: DataType = when {
+        var type = when {
             match<Identifier>() -> DataType.Struct(nameExpr())
 
             skip(LEFT_PAREN)    -> {

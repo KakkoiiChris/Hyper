@@ -22,6 +22,8 @@ sealed interface TokenType
 
 enum class Keyword : TokenType {
     MOD,
+    USE,
+    ALIAS,
     LET,
     VAR,
     MUT,
