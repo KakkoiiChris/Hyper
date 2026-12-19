@@ -65,17 +65,50 @@ enum class Primitive : TokenType {
 
 enum class Symbol(val value: String) : TokenType {
     EQUAL_SIGN("="),
-    PLUS_EQUAL("+="),
-    DASH_EQUAL("-="),
-    STAR_EQUAL("*="),
-    SLASH_EQUAL("/="),
-    PERCENT_EQUAL("%="),
-    AMPERSAND_EQUAL("&="),
-    CARET_EQUAL("^="),
-    PIPE_EQUAL("|="),
-    DOUBLE_LESS_EQUAL("<<="),
-    DOUBLE_GREATER_EQUAL(">>="),
-    TRIPLE_GREATER_EQUAL(">>>="),
+    PLUS_EQUAL("+=") {
+        override val desugared: Symbol
+            get() = PLUS
+    },
+    DASH_EQUAL("-=") {
+        override val desugared: Symbol
+            get() = DASH
+    },
+    STAR_EQUAL("*=") {
+        override val desugared: Symbol
+            get() = STAR
+    },
+    SLASH_EQUAL("/=") {
+        override val desugared: Symbol
+            get() = SLASH
+    },
+    PERCENT_EQUAL("%=") {
+        override val desugared: Symbol
+            get() = PERCENT
+    },
+    AMPERSAND_EQUAL("&=") {
+        override val desugared: Symbol
+            get() = AMPERSAND
+    },
+    CARET_EQUAL("^=") {
+        override val desugared: Symbol
+            get() = CARET
+    },
+    PIPE_EQUAL("|=") {
+        override val desugared: Symbol
+            get() = PIPE
+    },
+    DOUBLE_LESS_EQUAL("<<=") {
+        override val desugared: Symbol
+            get() = DOUBLE_LESS
+    },
+    DOUBLE_GREATER_EQUAL(">>=") {
+        override val desugared: Symbol
+            get() = DOUBLE_GREATER
+    },
+    TRIPLE_GREATER_EQUAL(">>>=") {
+        override val desugared: Symbol
+            get() = TRIPLE_GREATER
+    },
     DOUBLE_PIPE("||"),
     DOUBLE_AMPERSAND("&&"),
     PIPE("|"),
@@ -118,8 +151,10 @@ enum class Symbol(val value: String) : TokenType {
     SEMICOLON(";"),
     END_OF_FILE("0");
 
+    open val desugared: Symbol? = null
+
     companion object {
-        val compoundAssignOperators = arrayOf(
+        val assignOperators = arrayOf(
             EQUAL_SIGN,
             PLUS_EQUAL,
             DASH_EQUAL,

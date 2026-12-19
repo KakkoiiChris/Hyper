@@ -119,7 +119,7 @@ class Parser(lexer: Lexer) {
 
             name = nameExpr().value
 
-            mustSkip(Symbol.SEMICOLON)
+            mustSkip(SEMICOLON)
         }
 
         val location = here()
@@ -568,51 +568,28 @@ class Parser(lexer: Lexer) {
     private fun assignment(): Expr {
         val expr = disjunction()
 
-        if (!matchAny(*Symbol.compoundAssignOperators)) return expr
+        if (!matchAny(*Symbol.assignOperators)) return expr
 
         val (context, op) = token
 
+        op as? Symbol ?: TODO()
+
         mustSkip(op)
 
-        fun desugar(newOp: Expr.Binary.Operator): Expr.Assign {
+        fun desugar(symbol: Symbol): Expr.Assign {
             val right = disjunction()
 
-            return Expr.Assign(
-                context,
-                expr,
-                Expr.Binary(context, newOp, expr, right)
-            )
+            val desugared = symbol.desugared ?: hyperError("Symbol '$symbol cannot be desugared")
+
+            val operator = Expr.Binary.Operator[desugared]
+
+            return Expr.Assign(context, expr, Expr.Binary(context, operator, expr, right))
         }
 
-        return when (op) {
-            PLUS_EQUAL           -> desugar(Expr.Binary.Operator.ADD)
-
-            DASH_EQUAL           -> desugar(Expr.Binary.Operator.SUBTRACT)
-
-            STAR_EQUAL           -> desugar(Expr.Binary.Operator.MULTIPLY)
-
-            SLASH_EQUAL          -> desugar(Expr.Binary.Operator.DIVIDE)
-
-            PERCENT_EQUAL        -> desugar(Expr.Binary.Operator.MODULUS)
-
-            AMPERSAND_EQUAL      -> desugar(Expr.Binary.Operator.BIT_AND)
-
-            CARET_EQUAL          -> desugar(Expr.Binary.Operator.BIT_XOR)
-
-            PIPE_EQUAL           -> desugar(Expr.Binary.Operator.BIT_OR)
-
-            DOUBLE_LESS_EQUAL    -> desugar(Expr.Binary.Operator.BIT_SHIFT_LEFT)
-
-            DOUBLE_GREATER_EQUAL -> desugar(Expr.Binary.Operator.BIT_SHIFT_RIGHT)
-
-            TRIPLE_GREATER_EQUAL -> desugar(Expr.Binary.Operator.BIT_SHIFT_UNSIGNED_RIGHT)
-
-            else                 -> {
-                val right = disjunction()
-
-                Expr.Assign(context, expr, right)
-            }
-        }
+        return if (op == EQUAL_SIGN)
+            Expr.Assign(context, expr, disjunction())
+        else
+            desugar(op)
     }
 
     private fun subExpr() =
